@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>کنترل دستگاه‌ها از طریق سریال</title>
+  <style>
+    :root{
+      --panel:#111827;--border:#334155;--text:#e5e7eb;--muted:#94a3b8;
+      --primary:#22c55e;--primary-hover:#16a34a;--accent:#3b82f6;--accent-hover:#2563eb;
+      --danger:#ef4444;--danger-hover:#dc2626;--warning:#f59e0b;--disabled:#64748b;
+      --input-bg:#0b1220;--shadow:0 10px 25px rgba(0,0,0,.25);--radius:16px;
+    }
+
+    *{box-sizing:border-box;font-family:Tahoma,Vazirmatn,sans-serif}
+
+    body{
+      margin:0;min-height:100vh;padding:20px;color:var(--text);
+      background:
+        radial-gradient(circle at top right,#1d4ed8 0%,transparent 25%),
+        radial-gradient(circle at top left,#059669 0%,transparent 25%),
+        linear-gradient(135deg,#0f172a,#111827 60%,#0b1120);
+    }
+
+    .container{max-width:1300px;margin:0 auto}
+    .title{text-align:center;margin-bottom:20px}
+    .title h1{margin:0;font-size:28px;color:#fff}
+    .title p{color:var(--muted);margin-top:8px}
+
+    .panel{
+      background:rgba(17,24,39,.85);
+      backdrop-filter:blur(10px);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      padding:18px;
+      margin-bottom:18px;
+      box-shadow:var(--shadow);
+    }
+
+    .grid-top{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+      gap:14px;
+      align-items:end;
+    }
+
+    .field{display:flex;flex-direction:column;gap:8px}
+    .field label{font-size:14px;color:var(--muted)}
+
+    input[type="text"],input[type="number"],textarea{
+      width:100%;
+      padding:12px 14px;
+      border-radius:12px;
+      border:1px solid var(--border);
+      background:var(--input-bg);
+      color:var(--text);
+      outline:none;
+      transition:.2s;
+      font-size:15px;
+    }
+
+    textarea{
+      min-height:160px;
+      resize:vertical;
+      line-height:1.8;
+    }
+
+    .btn{
+      border:none;
+      border-radius:12px;
+      padding:12px 16px;
+      color:#fff;
+      cursor:pointer;
+      font-size:14px;
+      font-weight:700;
+      transition:.2s;
+      box-shadow:var(--shadow);
+      user-select:none;
+    }
+
+    .btn:hover{transform:translateY(-1px)}
+    .btn:disabled{
+      background:var(--disabled)!important;
+      cursor:not-allowed;
+      transform:none;
+      opacity:.7;
+    }
+
+    .btn-connect{background:var(--accent)}
+    .btn-connect:hover{background:var(--accent-hover)}
+
+    .btn-send{background:var(--primary)}
+    .btn-send:hover{background:var(--primary-hover)}
+
+    .btn-clear{background:var(--danger)}
+    .btn-clear:hover{background:var(--danger-hover)}
+
+    .btn-warning{background:var(--warning);color:#111}
+    .btn-send-all{
+      font-size:18px;
+      padding:16px 28px;
+      border-radius:14px;
+      background:linear-gradient(135deg,#22c55e,#16a34a);
+    }
+
+    .status{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      background:#0b1220;
+      border:1px solid var(--border);
+      padding:10px 14px;
+      border-radius:999px;
+      font-size:14px;
+      color:var(--muted);
+    }
+
+    .status-dot{
+      width:10px;height:10px;border-radius:50%;
+      background:var(--danger);
+      box-shadow:0 0 10px rgba(239,68,68,.5);
+    }
+
+    .status.connected .status-dot{
+      background:var(--primary);
+      box-shadow:0 0 10px rgba(34,197,94,.6);
+    }
+
+    .section-title{margin-bottom:12px;font-size:18px;color:#fff}
+    .table-wrap{overflow-x:auto;border-radius:14px;border:1px solid var(--border)}
+
+    table{
+      width:100%;
+      border-collapse:collapse;
+      background:rgba(15,23,42,.8);
+      min-width:860px;
+    }
+
+    thead{background:rgba(59,130,246,.15)}
+
+    th,td{
+      padding:12px;
+      border-bottom:1px solid var(--border);
+      text-align:center;
+      vertical-align:middle;
+    }
+
+    th{color:#fff;font-size:14px}
+    tr:hover td{background:rgba(255,255,255,.02)}
+
+    .device-input,.row-input{
+      text-align:center;
+      margin:0 auto;
+    }
+
+    .device-input{
+      max-width:110px;
+      font-weight:700;
+      letter-spacing:1px;
+    }
+
+    .row-input{max-width:140px}
+
+    .dimmed{
+      opacity:.45;
+      filter:saturate(.6);
+    }
+
+    .radio-wrap{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+      white-space:nowrap;
+      font-size:14px;
+    }
+
+    .off-radio{
+      width:18px;
+      height:18px;
+      accent-color:#ef4444;
+      cursor:pointer;
+    }
+
+    .radio-label{
+      color:#fecaca;
+      font-weight:700;
+    }
+
+    .footer-actions{
+      display:flex;
+      gap:12px;
+      justify-content:flex-start;
+      flex-wrap:wrap;
+      margin-top:18px;
+    }
+
+    .small-note{
+      margin-top:10px;
+      color:var(--muted);
+      font-size:13px;
+    }
+  </style>
+</head>
+
+<body>
+<div class="container">
+  <div class="title">
+    <h1>کنترل دستگاه‌ها از طریق پورت سریال</h1>
+    <p>Web Serial API - 9600, 8N1</p>
+  </div>
+
+  <div class="panel">
+    <div class="grid-top">
+      <div class="field">
+        <label>وضعیت اتصال</label>
+        <div id="statusBox" class="status">
+          <span class="status-dot"></span>
+          <span id="statusText">قطع</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>اتصال به پورت سریال</label>
+        <button class="btn btn-connect" id="connectBtn">اتصال به پورت</button>
+      </div>
+
+      <div class="field">
+        <label>تعداد دستگاه‌ها (ساخت سریع ردیف‌ها)</label>
+        <input type="number" id="deviceCountInput" min="1" max="99" placeholder="مثلاً 10" />
+      </div>
+
+      <div class="field">
+        <label>ایجاد ردیف‌ها</label>
+        <button class="btn btn-warning" id="generateRowsBtn">ایجاد بر اساس تعداد</button>
+      </div>
+    </div>
+
+    <div class="small-note">
+      اگر از سریال رشته‌ای با فرمت <b>*xx*PRS#</b> دریافت شود، ردیف دستگاه xx به صورت خودکار ایجاد خواهد شد.
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="section-title">لیست دستگاه‌ها</div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ردیف</th>
+            <th>شماره دستگاه (01..99)</th>
+            <th>خاموش</th>
+            <th>مقدار عددی (0..9999)</th>
+            <th>عملیات</th>
+          </tr>
+        </thead>
+        <tbody id="devicesTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="footer-actions">
+      <button class="btn btn-send-all" id="sendAllBtn">ارسال همه</button>
+    </div>
+
+    <div class="small-note">
+      اگر گزینه خاموش فعال باشد، فرمت ارسال <b>*xx*DOFF#</b> خواهد بود.<br>
+      در غیر این صورت ارسال به شکل <b>*xx*yyyy#</b> انجام می‌شود.<br>
+      دکمه هر ردیف: <b>5 بار</b> — دکمه ارسال همه: <b>3 بار</b> برای هر ردیف.
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="section-title">لاگ ارسال / دریافت</div>
+    <div class="field">
+      <label>هر چیزی که ارسال/دریافت می‌شود اینجا ثبت می‌شود</label>
+      <textarea id="logBox" readonly placeholder="لاگ‌ها..."></textarea>
+    </div>
+    <div class="footer-actions">
+      <button class="btn btn-clear" id="clearLogBtn">پاک کردن لاگ</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let port = null;
+  let reader = null;
+  let writer = null;
+  let keepReading = false;
+  let readBuffer = '';
+
+  const STORAGE_KEY_ROWS = 'serial_rows_v5';
+
+  const connectBtn = document.getElementById('connectBtn');
+  const statusBox = document.getElementById('statusBox');
+  const statusText = document.getElementById('statusText');
+
+  const deviceCountInput = document.getElementById('deviceCountInput');
+  const generateRowsBtn = document.getElementById('generateRowsBtn');
+  const devicesTableBody = document.getElementById('devicesTableBody');
+  const sendAllBtn = document.getElementById('sendAllBtn');
+
+  const logBox = document.getElementById('logBox');
+  const clearLogBtn = document.getElementById('clearLogBtn');
+
+  const rowsMap = new Map();
+  let rowIdSeq = 1;
+
+  function log(message, type = 'INFO') {
+    const time = new Date().toLocaleTimeString('fa-IR');
+    logBox.value += `[${time}] [${type}] ${message}\n`;
+    logBox.scrollTop = logBox.scrollHeight;
+  }
+
+  function setConnectionStatus(connected) {
+    if (connected) {
+      statusBox.classList.add('connected');
+      statusText.textContent = 'متصل';
+      connectBtn.textContent = 'اتصال برقرار است';
+    } else {
+      statusBox.classList.remove('connected');
+      statusText.textContent = 'قطع';
+      connectBtn.textContent = 'اتصال به پورت';
+    }
+  }
+
+  function sanitizeDigits(str, maxLen) {
+    return String(str ?? '').replace(/[^0-9]/g, '').slice(0, maxLen);
+  }
+
+  function formatDeviceNumber(num) {
+    const n = parseInt(num, 10);
+    if (isNaN(n) || n < 1 || n > 99) return null;
+    return String(n).padStart(2, '0');
+  }
+
+  function sanitizeValue(value) {
+    return sanitizeDigits(value, 4);
+  }
+
+  function buildPayload(deviceNo, value, isOff) {
+    if (isOff) return `*${deviceNo}*DOFF#`;
+    return `*${deviceNo}*${String(value).padStart(4, '0')}#`;
+  }
+
+  function delay(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  async function sendText(text) {
+    if (!writer) {
+      alert('ابتدا به پورت سریال متصل شوید.');
+      return false;
+    }
+    try {
+      await writer.write(new TextEncoder().encode(text));
+      log(`ارسال: ${text}`, 'TX');
+      return true;
+    } catch (err) {
+      log('خطا در ارسال: ' + err.message, 'ERROR');
+      return false;
+    }
+  }
+
+  async function sendRepeated(payload, times, delayMs = 120) {
+    for (let i = 0; i < times; i++) {
+      const ok = await sendText(payload);
+      if (!ok) break;
+      await delay(delayMs);
+    }
+  }
+
+  function refreshRowIndexes() {
+    let index = 1;
+    for (const rowObj of rowsMap.values()) {
+      rowObj.indexCell.textContent = index++;
+    }
+  }
+
+  function saveToLocal() {
+    const rows = [];
+    for (const rowObj of rowsMap.values()) {
+      rows.push({
+        deviceNo: rowObj.deviceInput.value || '',
+        value: rowObj.valueInput.value || '',
+        isOff: !!rowObj.offRadio.checked
+      });
+    }
+    localStorage.setItem(STORAGE_KEY_ROWS, JSON.stringify(rows));
+  }
+
+  function loadFromLocal() {
+    const rows = JSON.parse(localStorage.getItem(STORAGE_KEY_ROWS) || '[]');
+    rows.forEach(r => {
+      const rowObj = createDeviceRow(r.deviceNo || '');
+      if (!rowObj) return;
+      rowObj.valueInput.value = sanitizeValue(r.value || '');
+      rowObj.offRadio.checked = !!r.isOff;
+      applyOffState(rowObj);
+      updateRowState(rowObj.rowId, { normalizeDevice: true });
+    });
+  }
+
+  function applyOffState(rowObj) {
+    const isOff = rowObj.offRadio.checked;
+
+    if (isOff) {
+      rowObj.valueInput.disabled = true;
+      rowObj.valueInput.classList.add('dimmed');
+      rowObj.valueInput.placeholder = 'غیرفعال';
+      rowObj.offLabel.textContent = 'خاموش';
+    } else {
+      rowObj.valueInput.disabled = false;
+      rowObj.valueInput.classList.remove('dimmed');
+      rowObj.valueInput.placeholder = '0..9999';
+      rowObj.offLabel.textContent = 'روشن';
+    }
+  }
+
+  function updateRowState(rowId, opts = {}) {
+    const rowObj = rowsMap.get(rowId);
+    if (!rowObj) return;
+
+    rowObj.deviceInput.value = sanitizeDigits(rowObj.deviceInput.value, 2);
+    rowObj.valueInput.value = sanitizeValue(rowObj.valueInput.value);
+
+    const devFormatted = formatDeviceNumber(rowObj.deviceInput.value);
+    const deviceOk = !!devFormatted;
+
+    if (opts.normalizeDevice && deviceOk) {
+      rowObj.deviceInput.value = devFormatted;
+    }
+
+    const isOff = rowObj.offRadio.checked;
+    const valueOk = rowObj.valueInput.value.length > 0;
+
+    rowObj.sendBtn.disabled = isOff ? !deviceOk : !(deviceOk && valueOk);
+
+    saveToLocal();
+  }
+
+  function findRowByDeviceNo(deviceNo) {
+    const f = formatDeviceNumber(deviceNo);
+    if (!f) return null;
+    for (const rowObj of rowsMap.values()) {
+      if (formatDeviceNumber(rowObj.deviceInput.value) === f) return rowObj;
+    }
+    return null;
+  }
+
+  function createDeviceRow(initialDeviceNo) {
+    const rowId = `r${rowIdSeq++}`;
+
+    const tr = document.createElement('tr');
+
+    const indexCell = document.createElement('td');
+    indexCell.textContent = '-';
+
+    const deviceCell = document.createElement('td');
+    const deviceInput = document.createElement('input');
+    deviceInput.type = 'text';
+    deviceInput.className = 'device-input';
+    deviceInput.placeholder = '01..99';
+    deviceInput.autocomplete = 'off';
+    deviceInput.value = sanitizeDigits(initialDeviceNo, 2);
+    deviceInput.maxLength = 2;
+    deviceInput.addEventListener('input', () => updateRowState(rowId));
+    deviceInput.addEventListener('blur', () => updateRowState(rowId, { normalizeDevice: true }));
+    deviceCell.appendChild(deviceInput);
+
+    const offCell = document.createElement('td');
+    const radioWrap = document.createElement('div');
+    radioWrap.className = 'radio-wrap';
+
+    const offRadio = document.createElement('input');
+    offRadio.type = 'checkbox'; // برای روشن/خاموش واقعی مناسب‌تر از radio
+    offRadio.className = 'off-radio';
+
+    const offLabel = document.createElement('span');
+    offLabel.className = 'radio-label';
+    offLabel.textContent = 'روشن';
+
+    radioWrap.appendChild(offRadio);
+    radioWrap.appendChild(offLabel);
+    offCell.appendChild(radioWrap);
+
+    const valueCell = document.createElement('td');
+    const valueInput = document.createElement('input');
+    valueInput.type = 'text';
+    valueInput.className = 'row-input';
+    valueInput.placeholder = '0..9999';
+    valueInput.autocomplete = 'off';
+    valueInput.maxLength = 4;
+    valueInput.addEventListener('input', () => updateRowState(rowId));
+    valueCell.appendChild(valueInput);
+
+    const actionCell = document.createElement('td');
+    const sendBtn = document.createElement('button');
+    sendBtn.className = 'btn btn-send';
+    sendBtn.textContent = 'ارسال';
+    sendBtn.disabled = true;
+    actionCell.appendChild(sendBtn);
+
+    tr.appendChild(indexCell);
+    tr.appendChild(deviceCell);
+    tr.appendChild(offCell);
+    tr.appendChild(valueCell);
+    tr.appendChild(actionCell);
+    devicesTableBody.appendChild(tr);
+
+    const rowObj = {
+      rowId,
+      tr,
+      indexCell,
+      deviceInput,
+      offRadio,
+      offLabel,
+      valueInput,
+      sendBtn
+    };
+
+    rowsMap.set(rowId, rowObj);
+
+    offRadio.addEventListener('change', () => {
+      applyOffState(rowObj);
+      updateRowState(rowId, { normalizeDevice: true });
+    });
+
+    sendBtn.addEventListener('click', async () => {
+      const deviceNo = formatDeviceNumber(deviceInput.value);
+      if (!deviceNo) return;
+
+      const isOff = offRadio.checked;
+      const value = sanitizeValue(valueInput.value);
+
+      if (!isOff && !value) return;
+
+      const payload = buildPayload(deviceNo, value, isOff);
+      await sendRepeated(payload, 5, 120);
+    });
+
+    refreshRowIndexes();
+    applyOffState(rowObj);
+    updateRowState(rowId, { normalizeDevice: true });
+    return rowObj;
+  }
+
+  function generateRows(count) {
+    for (let i = 1; i <= count; i++) {
+      createDeviceRow(formatDeviceNumber(i));
+    }
+    log(`ردیف‌های 01 تا ${String(count).padStart(2, '0')} ایجاد شدند.`, 'UI');
+    saveToLocal();
+  }
+
+  async function connectSerial() {
+    if (!('serial' in navigator)) {
+      alert('مرورگر شما از Web Serial API پشتیبانی نمی‌کند. لطفاً از Chrome یا Edge استفاده کنید.');
+      return;
+    }
+
+    try {
+      port = await navigator.serial.requestPort();
+      await port.open({
+        baudRate: 9600,
+        dataBits: 8,
+        stopBits: 1,
+        parity: 'none',
+        flowControl: 'none'
+      });
+
+      writer = port.writable.getWriter();
+      keepReading = true;
+
+      setConnectionStatus(true);
+      log('اتصال به پورت سریال برقرار شد.', 'SERIAL');
+
+      startReading();
+    } catch (err) {
+      log('خطا در اتصال: ' + err.message, 'ERROR');
+      setConnectionStatus(false);
+    }
+  }
+
+  async function startReading() {
+    try {
+      while (port.readable && keepReading) {
+        reader = port.readable.getReader();
+        try {
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            if (value) {
+              const text = new TextDecoder().decode(value);
+              readBuffer += text;
+              log(`دریافت: ${text}`, 'RX');
+              parseIncomingBuffer();
+            }
+          }
+        } catch (err) {
+          log('خطا در خواندن: ' + err.message, 'ERROR');
+        } finally {
+          reader.releaseLock();
+          reader = null;
+        }
+      }
+    } catch (err) {
+      log('خطای عمومی خواندن سریال: ' + err.message, 'ERROR');
+    }
+  }
+
+  function parseIncomingBuffer() {
+    const regex = /\*(\d{2})\*PRS#/g;
+    let match;
+
+    while ((match = regex.exec(readBuffer)) !== null) {
+      const deviceNo = match[1];
+      if (parseInt(deviceNo, 10) >= 1 && parseInt(deviceNo, 10) <= 99) {
+        if (!findRowByDeviceNo(deviceNo)) {
+          createDeviceRow(deviceNo);
+          log(`الگوی PRS شناسایی شد: ایجاد ردیف برای دستگاه ${deviceNo}`, 'PRS');
+        } else {
+          log(`PRS برای دستگاه ${deviceNo} دریافت شد (ردیف موجود است)`, 'PRS');
+        }
+      }
+    }
+
+    if (readBuffer.length > 3000) {
+      readBuffer = readBuffer.slice(-1000);
+    }
+  }
+
+  async function sendAllDevices() {
+    const rows = Array.from(rowsMap.values());
+
+    rows.sort((a, b) => {
+      const da = formatDeviceNumber(a.deviceInput.value);
+      const db = formatDeviceNumber(b.deviceInput.value);
+      const na = da ? parseInt(da, 10) : 999;
+      const nb = db ? parseInt(db, 10) : 999;
+      return na - nb;
+    });
+
+    for (const rowObj of rows) {
+      const deviceNo = formatDeviceNumber(rowObj.deviceInput.value);
+      if (!deviceNo) continue;
+
+      const isOff = rowObj.offRadio.checked;
+      const value = sanitizeValue(rowObj.valueInput.value);
+
+      if (!isOff && !value) continue;
+
+      const payload = buildPayload(deviceNo, value, isOff);
+
+      for (let i = 0; i < 3; i++) {
+        const ok = await sendText(payload);
+        if (!ok) return;
+        await delay(120);
+      }
+    }
+  }
+
+  connectBtn.addEventListener('click', connectSerial);
+
+  generateRowsBtn.addEventListener('click', () => {
+    const count = parseInt(deviceCountInput.value, 10);
+    if (isNaN(count) || count < 1 || count > 99) {
+      alert('تعداد دستگاه باید عددی بین 1 تا 99 باشد.');
+      return;
+    }
+    generateRows(count);
+  });
+
+  sendAllBtn.addEventListener('click', sendAllDevices);
+
+  clearLogBtn.addEventListener('click', () => {
+    logBox.value = '';
+  });
+
+  window.addEventListener('beforeunload', async () => {
+    try {
+      keepReading = false;
+      if (reader) {
+        await reader.cancel();
+        reader.releaseLock();
+      }
+      if (writer) writer.releaseLock();
+      if (port) await port.close();
+    } catch (_) {}
+  });
+
+  loadFromLocal();
+  setConnectionStatus(false);
+</script>
+</body>
+</html>
